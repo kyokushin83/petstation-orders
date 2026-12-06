@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
+import {draftLines,confirmLines,quantities} from '../lib/domain.ts';
+import {orderXlsx} from '../lib/xlsx.ts';
+const p={sku:'one',barcode:'0012345678901',name:'상품 <테스트>',stock:5,sales30:4,unitPrice:4100,category:'빌롱',recommended:2};
+const lines=draftLines([{sku:'one',quantity:3}],[p]);
+assert.throws(()=>draftLines([{sku:'one',quantity:1.5}],[p]));assert.throws(()=>draftLines([{sku:'one',quantity:1}],[{...p,stock:null}]));
+assert.throws(()=>draftLines([{sku:'one',quantity:1},{sku:'one',quantity:2}],[p]));
+const order={id:'TEST-ONLY',kind:'order',status:'supplier_pending',revision:1,createdAt:'2026-12-04T12:00:00Z',asof:'2026-12-04',lines,note:''};
+assert.throws(()=>confirmLines(order,[{sku:'one',quantity:4}]));assert.throws(()=>confirmLines(order,[{sku:'one',quantity:0}]));assert.throws(()=>confirmLines({...order,status:'inbound_pending'},[{sku:'one',quantity:2}]));
+const confirmed=confirmLines(order,[{sku:'one',quantity:2}]);assert.equal(quantities(confirmed,true).total,8200);
+mkdirSync('.local',{recursive:true});writeFileSync('.local/test.xlsx',orderXlsx({...order,lines:confirmed,status:'inbound_pending'}));
+console.log('PASS: 수량/분할출고/중복/미확인재고, XLSX 생성 검증. 실제 발주·입고 없음.');

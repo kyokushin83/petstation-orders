@@ -1,0 +1,3 @@
+import {checkOrigin,db,docStmt,requireRole,eventStmt} from '../../../lib/store';
+import {assert} from '../../../lib/domain';
+export async function POST(req:Request){try{checkOrigin(req);const who=await requireRole('owner'),body=await req.json() as any;const email=String(body.supplierEmail??'').trim().toLowerCase();assert(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&email!==who.email,'출고처 담당자의 다른 이메일을 입력하세요.');await db().batch([docStmt('settings','settings',{supplierEmail:email}),eventStmt('settings','출고처 지정',who.email!,{})]);return Response.json({ok:true})}catch(e){return Response.json({error:(e as Error).message},{status:400})}}
