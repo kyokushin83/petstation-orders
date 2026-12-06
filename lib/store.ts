@@ -5,8 +5,10 @@ export function db():D1Database{assert(env.DB,'데이터베이스 연결을 확�
 export async function readDoc<T>(id:string):Promise<T|null>{const r=await db().prepare('SELECT body FROM documents WHERE id=?').bind(id).first<{body:string}>();return r?JSON.parse(r.body):null}
 export function docStmt(id:string,type:string,body:unknown){return db().prepare('INSERT INTO documents (id,type,body,revision,updated_at) VALUES (?,?,?,1,?) ON CONFLICT(id) DO UPDATE SET body=excluded.body,revision=documents.revision+1,updated_at=excluded.updated_at').bind(id,type,JSON.stringify(body),new Date().toISOString())}
 export function eventStmt(orderId:string,action:string,actor:string,detail:unknown){return db().prepare('INSERT INTO events (id,order_id,action,actor,detail,created_at) VALUES (?,?,?,?,?,?)').bind(crypto.randomUUID(),orderId,action,actor,JSON.stringify(detail),new Date().toISOString())}
-export async function identity(){const u=await getChatGPTUser();const owner=Boolean(u&&u.email.toLowerCase()==='kyokushin83@naver.com');const config=await readDoc<{supplierEmail?:string}>('settings');return {role:owner?'owner':u&&config?.supplierEmail?.toLowerCase()===u.email.toLowerCase()?'supplier':'viewer',email:u?.email??null,userId:u?.userId??null}}
-export async function requireRole(role:string){const who=await identity();assert(who.role===role,'해당 담당자로 로그인해야 합니다.');return who}
+// The owner explicitly chose shared, anonymous operation. This is an access
+// mode, not an authenticated person or a provider-connection credential.
+export async function identity(){return {role:'shared',email:'공개 접속 · 본인 확인 없음',userId:null}}
+export async function requireRole(role:string){assert(['owner','supplier'].includes(role),'지원하지 않는 작업입니다.');return identity()}
 export async function listOrders(){const {results}=await db().prepare("SELECT body FROM documents WHERE type='order' ORDER BY updated_at DESC LIMIT 100").all<{body:string}>();return results.map(r=>JSON.parse(r.body)as Order)}
 export async function catalog(){return await readDoc<{asof:string;updatedAt:string;products:Product[]}>('catalog')??{asof:'',updatedAt:'',products:[]}}
 export function checkOrigin(req:Request){assert(req.headers.get('origin')===new URL(req.url).origin,'이 사이트에서 요청을 진행하세요.')}
