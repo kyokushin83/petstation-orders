@@ -19,7 +19,7 @@ export async function POST(req:Request){
  const order=await readDoc<Order>(String(body.id));
  if(!order||order.kind!=='order'||!['inbound_pending','inbound_done'].includes(order.status))throw Error('출고확정 발주만 전송 가능');
  const id=prefix+order.id;
- const payload={orderId:order.id,date:order.createdAt.slice(0,10).replace(/-/g,''),lines:order.lines.filter(x=>(x.confirmedQuantity??0)>0).map(x=>({barcode:x.barcode,name:x.name,quantity:x.confirmedQuantity,price:x.unitPrice}))};
+ const payload={orderId:order.id,date:order.createdAt.slice(0,10).replace(/-/g,''),lines:order.lines.filter(x=>(x.confirmedQuantity??0)>0).map(x=>({barcode:x.barcode,name:x.name,quantity:x.confirmedQuantity,price:x.unitPrice,supply:Math.round(x.confirmedQuantity!*x.unitPrice/1.1),vat:x.confirmedQuantity!*x.unitPrice-Math.round(x.confirmedQuantity!*x.unitPrice/1.1)}))};
  if(!payload.lines.length)throw Error('확정 품목 없음');
  await d.prepare("INSERT OR IGNORE INTO documents(id,type,body,revision,updated_at) VALUES(?, 'ecount-test-queued', ?,1,?)").bind(id,JSON.stringify(payload),now).run();
  return Response.json({status:'accepted'});
