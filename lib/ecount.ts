@@ -15,7 +15,7 @@ export function salePayload(order:Order,c:EcountConfig){
  return {SaleList:lines.map(x=>{
  const q=x.confirmedQuantity!;
  if(!Number.isSafeInteger(q)||q<=0||!Number.isFinite(x.unitPrice)||x.unitPrice<0||!Number.isFinite(q*x.unitPrice))throw new Error('수량 또는 단가 오류');
- return {BulkDatas:{UPLOAD_SER_NO:'1',IO_DATE:date,CUST:c.customerCode,WH_CD:c.warehouseCode,PROD_CD:field(x.barcode,20,'품목코드'),PROD_DES:field(x.name,100,'품목명'),QTY:String(q),PRICE:String(x.unitPrice),SUPPLY_AMT:String(q*x.unitPrice),REMARKS:field('빌롱 발주 '+order.id,200,'적요')}};
+ return {BulkDatas:{UPLOAD_SER_NO:'1',IO_DATE:date,CUST:c.customerCode,WH_CD:c.warehouseCode,PROD_CD:field(x.barcode,20,'품목코드'),PROD_DES:field(x.name,100,'품목명'),QTY:String(q),USER_PRICE_VAT:String(x.unitPrice),REMARKS:field('빌롱 발주 '+order.id,200,'적요')}};
  })};
 }
 async function post(url:string,body:unknown,stage:string){
